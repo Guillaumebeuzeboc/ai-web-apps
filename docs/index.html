@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101214">
+<title>AI Web Apps</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, sans-serif; background: #101214; color: #e8eaed;
+         min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 1.6rem; padding: 2rem; }
+  h1 { font-size: 1.8rem; font-weight: 700; }
+  p.sub { color: #9aa0a6; }
+  ul { list-style: none; display: flex; flex-direction: column; gap: .8rem; width: min(90vw, 340px); }
+  a.app { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.2rem;
+          background: #1a1c1f; border: 1px solid #3c4043; border-radius: 14px;
+          color: #e8eaed; text-decoration: none; font-weight: 600; }
+  a.app:active { background: #24272b; }
+  a.app img { width: 40px; height: 40px; border-radius: 9px; }
+  a.app small { display: block; color: #9aa0a6; font-weight: 400; }
+</style>
+</head>
+<body>
+  <h1>AI Web Apps</h1>
+  <p class="sub">small single-purpose tools</p>
+  <ul>
+    <li><a class="app" href="./guitar-tuner/">
+      <img src="./guitar-tuner/icon.svg" alt="">
+      <span>Guitar Tuner<small>chromatic tuner, works offline</small></span>
+    </a></li>
+  </ul>
+</body>
+</html>
