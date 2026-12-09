@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Compass</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #101214; color: #e8eaed;
+    min-height: 100dvh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.6rem;
+    padding: 1rem; user-select: none; touch-action: manipulation;
+  }
+  #rose { position: relative; width: min(78vw, 320px); height: min(78vw, 320px); }
+  #rose svg { width: 100%; height: 100%; display: block; }
+  #needleWrap { position: absolute; inset: 0; transition: transform .08s linear; will-change: transform; }
+  #deg { font-size: 4.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  #cardinal { font-size: 1.5rem; color: #8ab4f8; font-weight: 600; letter-spacing: .05em; }
+  #status { color: #9aa0a6; font-size: .95rem; min-height: 1.4em; text-align: center; max-width: 34ch; }
+  #err { color: #f87171; font-size: .9rem; max-width: 34ch; text-align: center; }
+  #cal { color: #fbbf24; font-size: .85rem; min-height: 1.2em; }
+  #start { padding: .9rem 2.2rem; font-size: 1.1rem; font-weight: 600; border: none;
+           border-radius: 999px; background: #8ab4f8; color: #101214; }
+  #start.hidden { display: none; }
+</style>
+</head>
+<body>
+  <div id="rose">
+    <div id="needleWrap">
+      <svg viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="96" fill="#1a1c1f" stroke="#3c4043" stroke-width="2"/>
+        <g id="ticks"></g>
+        <polygon points="100,22 92,60 100,52 108,60" fill="#f87171"/>
+        <polygon points="100,178 92,140 100,148 108,140" fill="#5f6368"/>
+        <circle cx="100" cy="100" r="6" fill="#e8eaed"/>
+      </svg>
+    </div>
+  </div>
+  <div id="deg">–</div>
+  <div id="cardinal"></div>
+  <div id="cal"></div>
+  <div id="status">point the top of your phone forward</div>
+  <button id="start">Enable compass</button>
+  <div id="err"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CARDINALS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+
+// build tick marks + cardinal letters once
+(function () {
+  const g = document.getElementById('ticks');
+  const ns = 'http://www.w3.org/2000/svg';
+  const labels = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+  for (let a = 0; a < 360; a += 15) {
+    const rad = (a - 90) * Math.PI / 180;
+    const major = a % 90 === 0, mid = a % 45 === 0;
+    const r1 = major ? 78 : mid ? 82 : 88, r2 = 94;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', 100 + r1 * Math.cos(rad)); line.setAttribute('y1', 100 + r1 * Math.sin(rad));
+    line.setAttribute('x2', 100 + r2 * Math.cos(rad)); line.setAttribute('y2', 100 + r2 * Math.sin(rad));
+    line.setAttribute('stroke', major ? '#e8eaed' : '#5f6368');
+    line.setAttribute('stroke-width', major ? 2.5 : 1.2);
+    g.appendChild(line);
+    if (labels[a] !== undefined) {
+      const t = document.createElementNS(ns, 'text');
+      const lr = 64;
+      t.setAttribute('x', 100 + lr * Math.cos(rad)); t.setAttribute('y', 100 + lr * Math.sin(rad));
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+      t.setAttribute('fill', '#e8eaed'); t.setAttribute('font-size', '18'); t.setAttribute('font-weight', '700');
+      t.textContent = labels[a];
+      g.appendChild(t);
+    }
+  }
+})();
+
+let heading = 0, shown = null, running = false;
+
+function cardinal(h) { return CARDINALS[Math.round(h / 22.5) % 16]; }
+
+function render(h) {
+  // shortest-path smoothing so 359 -> 1 doesn't spin the long way
+  if (shown === null) shown = h;
+  let diff = ((h - shown + 540) % 360) - 180;
+  shown = (shown + diff * 0.2 + 360) % 360;      // exponential smoothing
+  const d = Math.round(shown);
+  $('needleWrap').style.transform = 'rotate(' + (-shown) + 'deg)';
+  $('deg').textContent = d + '°';
+  $('cardinal').textContent = cardinal(shown);
+}
+
+function onOrient(e) {
+  let h;
+  if (typeof e.webkitCompassHeading === 'number') {
+    h = e.webkitCompassHeading;                   // iOS
+  } else if (e.alpha !== null) {
+    h = (360 - e.alpha) % 360;                    // Android: alpha is CCW, compass wants CW from N
+  } else {
+    $('err').textContent = 'No compass data from this device.';
+    return;
+  }
+  if (e.webkitCompassAccuracy !== undefined && e.webkitCompassAccuracy >= 0) {
+    $('cal').textContent = e.webkitCompassAccuracy > 25 ? 'low accuracy — move phone in a figure-8' : '';
+  }
+  render(h);
+}
+
+function start() {
+  if (running) return;
+  const attach = () => {
+    window.addEventListener('deviceorientationabsolute', onOrient, true);
+    window.addEventListener('deviceorientation', onOrient, true);
+    running = true;
+    $('start').classList.add('hidden');
+    $('status').textContent = 'point the top of your phone forward';
+  };
+  // iOS 13+ needs a permission gesture; Android just works
+  if (typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(r => {
+      if (r === 'granted') attach();
+      else $('err').textContent = 'Compass permission denied.';
+    }).catch(() => { $('err').textContent = 'Compass permission request failed.'; });
+  } else if ('DeviceOrientationEvent' in window) {
+    attach();
+  } else {
+    $('err').textContent = 'This device has no orientation sensor.';
+  }
+}
+
+$('start').onclick = start;
+// Android fires without a gesture; auto-start so there's no button if it already works
+if (typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission !== 'function') {
+  start();
+}
+
+// register service worker for offline / install
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

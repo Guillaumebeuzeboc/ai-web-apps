@@ -5,6 +5,7 @@ Small single-purpose AI-built web apps, served via GitHub Pages from `docs/`.
 ## Apps
 
 - **Guitar Tuner** — chromatic guitar tuner (autocorrelation pitch detection), installable PWA, works offline. `docs/guitar-tuner/`
+- **Compass** — magnetic compass (DeviceOrientation), installable PWA, works offline. `docs/compass/`
 
 ## Adding an app
 
