@@ -1,4 +1,4 @@
-const C = 'compass-v1';
+const C = 'compass-v2';
 const A = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(C).then(c => c.addAll(A)).then(() => self.skipWaiting())));
