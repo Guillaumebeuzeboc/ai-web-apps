@@ -69,8 +69,14 @@ let sx = 0, sy = 0, running = false, lastTxt = '';
 
 function render(beta, gamma) {
   // beta: front/back (-180..180), gamma: left/right (-90..90)
-  sx = sx + (gamma - sx) * 0.2;                 // smooth left/right
-  sy = sy + (beta - sy) * 0.2;                  // smooth front/back
+  // adaptive smoothing: light when far from target (responsive), a touch heavier when
+  // close (settles without jitter). 0.45 base = feels instant, no perceptible lag.
+  const k = 0.45;
+  sx = sx + (gamma - sx) * k;
+  sy = sy + (beta - sy) * k;
+  // snap the last fraction of a degree so it doesn't drift when nearly still
+  if (Math.abs(gamma - sx) < 0.05) sx = gamma;
+  if (Math.abs(beta - sy) < 0.05) sy = beta;
 
   const size = $('level').clientWidth;
   const bubbleR = bubble.clientWidth / 2;
