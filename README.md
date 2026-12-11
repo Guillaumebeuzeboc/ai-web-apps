@@ -8,6 +8,7 @@ Small single-purpose AI-built web apps, served via GitHub Pages from `docs/`.
 - **Compass** — magnetic compass (DeviceOrientation), installable PWA, works offline. `docs/compass/`
 - **Bubble Level** — bullseye bubble level (DeviceOrientation), installable PWA, works offline. `docs/level/`
 - **Flashlight** — camera-flash torch (getUserMedia `torch` constraint), installable PWA. `docs/flashlight/`
+- **ROS Topics** — list ROS 2 topics and live-echo messages as JSON. Needs `rosbridge_server` (WebSocket) running on the robot. `docs/ros-topics/`
 
 ## Adding an app
 
