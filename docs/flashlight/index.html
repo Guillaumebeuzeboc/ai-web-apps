@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Flashlight</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #101214; color: #e8eaed;
+    min-height: 100dvh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2rem;
+    padding: 1rem; user-select: none; touch-action: manipulation;
+  }
+  body.on { background: #1c1e20; }
+  #toggle {
+    width: min(60vw, 230px); height: min(60vw, 230px); border-radius: 50%;
+    border: 3px solid #3c4043; background: #1a1c1f; color: #9aa0a6;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: .6rem; font-size: 1.3rem; font-weight: 700; cursor: pointer;
+    transition: background .2s, border-color .2s, box-shadow .2s, color .2s;
+  }
+  #toggle.on {
+    background: #fbbf24; border-color: #fbbf24; color: #101214;
+    box-shadow: 0 0 60px rgba(251, 191, 36, .45);
+  }
+  #toggle svg { width: 34%; height: 34%; }
+  #status { color: #9aa0a6; font-size: .95rem; min-height: 1.4em; text-align: center; max-width: 36ch; }
+  #err { color: #f87171; font-size: .9rem; max-width: 36ch; text-align: center; }
+  video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+  <button id="toggle" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 3h12l-2 5H8L6 3z"/><path d="M8 8h8v3a4 4 0 0 1-8 0V8z"/><line x1="12" y1="15" x2="12" y2="21"/>
+    </svg>
+    <span id="lbl">TAP TO TURN ON</span>
+  </button>
+  <div id="status">uses the camera flash — your browser will ask for camera access</div>
+  <div id="err"></div>
+  <video id="vid" playsinline muted></video>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let stream = null, track = null, on = false, supported = null;
+
+function setUI() {
+  const t = $('toggle');
+  t.classList.toggle('on', on);
+  t.setAttribute('aria-pressed', on);
+  document.body.classList.toggle('on', on);
+  $('lbl').textContent = on ? 'ON — TAP TO TURN OFF' : 'TAP TO TURN ON';
+  $('status').textContent = on
+    ? 'flash is on — the camera stays active while the light is on'
+    : 'uses the camera flash — your browser will ask for camera access';
+}
+
+async function ensureTrack() {
+  if (track) return true;
+  $('err').textContent = '';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', advanced: [{ torch: true }] },
+      audio: false
+    });
+  } catch (e) {
+    $('err').textContent = 'Camera access denied. Allow camera permission and try again.';
+    return false;
+  }
+  track = stream.getVideoTracks()[0];
+  $('vid').srcObject = stream;
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  supported = !!caps.torch;
+  if (!supported) {
+    $('err').textContent = 'This browser/device does not expose flash control (torch). Works on Chrome for Android.';
+  }
+  return supported;
+}
+
+async function setTorch(v) {
+  try {
+    await track.applyConstraints({ advanced: [{ torch: v }] });
+    return true;
+  } catch (e) {
+    $('err').textContent = 'Could not toggle the flash on this device.';
+    return false;
+  }
+}
+
+$('toggle').onclick = async () => {
+  if (!on) {
+    if (!(await ensureTrack())) return;
+    if (await setTorch(true)) { on = true; setUI(); }
+  } else {
+    if (track && (await setTorch(false))) { on = false; setUI(); }
+    else { on = false; setUI(); }
+  }
+};
+
+// turn the light off and release the camera when the tab is hidden / closed
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && on && track) { setTorch(false); on = false; setUI(); }
+});
+window.addEventListener('pagehide', () => {
+  if (track) { try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {} }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

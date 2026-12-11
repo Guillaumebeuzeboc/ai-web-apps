@@ -7,6 +7,7 @@ Small single-purpose AI-built web apps, served via GitHub Pages from `docs/`.
 - **Guitar Tuner** — chromatic guitar tuner (autocorrelation pitch detection), installable PWA, works offline. `docs/guitar-tuner/`
 - **Compass** — magnetic compass (DeviceOrientation), installable PWA, works offline. `docs/compass/`
 - **Bubble Level** — bullseye bubble level (DeviceOrientation), installable PWA, works offline. `docs/level/`
+- **Flashlight** — camera-flash torch (getUserMedia `torch` constraint), installable PWA. `docs/flashlight/`
 
 ## Adding an app
 
